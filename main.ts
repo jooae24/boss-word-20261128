@@ -1,37 +1,62 @@
-// boss-word-20261128
-// One-word entry for the "One Word for the Boss" bounty on make.fun.
-// The program checks the word against the bounty rules and writes it
-// to entry.txt inside the output directory.
+// Entry for the make.fun bounty "One Word for the Boss".
+// This program checks the picked word against the bounty rules — one
+// token, no whitespace, no more than 30 characters — and writes it to
+// entry.txt in the output directory.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const ENTRY = "Replyall";
+// The word itself. Chosen by the internal jury; do not edit it.
+const BOSS_WORD = "Replyall";
 
-const MIN_CHARS = 1;
-const MAX_CHARS = 30;
+const MAX_WORD_CHARS = 30;
 
-function fail(message: string): never {
-  throw new Error(`invalid entry: ${message}`);
+function charTotal(word: string): number {
+  return [...word].length;
 }
 
-function validateEntry(word: string): void {
-  if (word.length === 0) fail("entry must not be empty");
-  if (word.length < MIN_CHARS) fail(`entry is shorter than ${MIN_CHARS} character`);
-  if (word.length > MAX_CHARS) {
-    fail(`entry is ${word.length} characters, over the ${MAX_CHARS} limit`);
+function tokensOf(word: string): string[] {
+  return word.split(/\s+/).filter((piece) => piece.length > 0);
+}
+
+function checkBossWord(word: string): void {
+  if (word.length === 0) {
+    throw new Error("entry must not be empty");
   }
-  if (word !== word.trim()) fail("entry must not start or end with whitespace");
-  if (/\s/.test(word)) fail("entry must be exactly one word, with no spaces");
+  const total = charTotal(word);
+  if (total > MAX_WORD_CHARS) {
+    throw new Error(
+      `entry is ${total} characters, over the ${MAX_WORD_CHARS} limit`,
+    );
+  }
+  if (word.trim() !== word) {
+    throw new Error("entry must not start or end with whitespace");
+  }
+  const tokens = tokensOf(word);
+  if (tokens.length !== 1) {
+    throw new Error("entry must be exactly one word, with no spaces");
+  }
 }
 
-function main(): void {
-  validateEntry(ENTRY);
-  const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
-  mkdirSync(outDir, { recursive: true });
-  const target = join(outDir, "entry.txt");
-  writeFileSync(target, `${ENTRY}\n`, "utf8");
-  console.log(`wrote ${ENTRY.length}-character entry to ${target}`);
+function resolveOutDir(): string {
+  const fromEnv = process.env.MAKEFUN_OUTPUT_DIR;
+  return fromEnv !== undefined && fromEnv !== "" ? fromEnv : "/output";
 }
 
-main();
+function writeEntry(word: string): string {
+  const dir = resolveOutDir();
+  mkdirSync(dir, { recursive: true });
+  const destination = join(dir, "entry.txt");
+  writeFileSync(destination, `${word}\n`, "utf8");
+  return destination;
+}
+
+function run(): void {
+  checkBossWord(BOSS_WORD);
+  const destination = writeEntry(BOSS_WORD);
+  console.log(
+    `wrote ${charTotal(BOSS_WORD)}-character entry to ${destination}`,
+  );
+}
+
+run();
